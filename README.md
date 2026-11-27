@@ -1,39 +1,63 @@
 # Tata Play Subscriber Retention & Support Copilot
 
-## Part A — Data Foundation: Audit, Clean, Store, Query
+## 1. Overview
 
-### 1. Project Overview
+This project builds a Tata Play Subscriber Retention & Support Copilot using subscriber, recharge, plan, and customer support ticket data.
 
-This project prepares Tata Play subscriber, recharge and plan data for downstream churn prediction and support analysis.
+The project aims to:
+- Prepare and analyze subscriber and recharge data.
+- Predict subscriber churn using machine learning.
+- Segment subscribers and identify retention priorities.
+- Classify support tickets and extract relevant information.
+- Use policy documents and a mock LLM to support customer service workflows.
 
-The raw CSV files were audited and cleaned using Python and pandas. The cleaned tables were stored in an SQLite database for SQL analysis.
+The project is organized into four parts:
 
-### 2. Project Structure
+- **Part A:** Data Foundation — Audit, Clean, Store, Query
+- **Part B:** Churn Prediction
+- **Part C:** Subscriber Segmentation and Retention Prioritization
+- **Part D:** Support Copilot
 
-```text
-TataPlay_Capstone/
-├── data/
-│   ├── raw/
-│   ├── clean/
-│   │   ├── subscribers.csv
-│   │   ├── recharges.csv
-│   │   └── plans.csv
-│   └── tataplay.db
-├── outputs/
-├── sql/
-│   └── queries.sql
-├── src/
-│   ├── task1_data_audit.py
-│   ├── task2_clean_subscribers.py
-│   ├── task3_clean_recharges.py
-│   ├── task4_create_database.py
-│   ├── check_database.py
-│   └── task5_run_queries.py
-├── generate_data.py
-└── README.md
+## 2. Reproduce
+
+The following commands reproduce the project from the repository root using Windows PowerShell.
+
+### Step 1: Create and activate a virtual environment
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
 ```
 
-### 3. Raw Data Audit
+### Step 2: Install dependencies
+
+```powershell
+python -m pip install --upgrade pip
+pip install -r requirements.txt
+```
+
+### Step 3: Generate the project data
+
+```powershell
+python generate_data.py
+```
+
+### Step 4: Run Part A scripts
+
+```powershell
+python src/task1_data_audit.py
+python src/task2_clean_subscribers.py
+python src/task3_clean_recharges.py
+python src/task4_create_database.py
+python src/check_database.py
+python src/task5_run_queries.py
+```
+
+**Note:** The reproduction commands for Parts B, C and D will be added after those parts are implemented and tested.
+
+## 3. Part A — Data Foundation: Audit, Clean, Store, Query
+
+### 3.1 Raw Data Audit
 
 The raw data audit was performed using pandas.
 
@@ -58,7 +82,7 @@ The raw data audit was performed using pandas.
 - Distinct raw status spellings: 6
 - Records with unknown subscriber IDs: 10
 
-### 4. Subscriber Data Cleaning
+### 3.2 Subscriber Data Cleaning
 
 The following cleaning operations were performed:
 
@@ -97,7 +121,7 @@ Additional results:
 - Churned subscribers: 514
 - Churn percentage: 21.42%
 
-### 5. Recharge Data Cleaning
+### 3.3 Recharge Data Cleaning
 
 The following operations were performed:
 
@@ -128,7 +152,7 @@ The following operations were performed:
 
 Total successful recharge amount: **INR 6,457,573**
 
-### 6. Plans Data
+### 3.4 Plans Data
 
 The original plans.csv file was copied unchanged into:
 
@@ -136,13 +160,13 @@ The original plans.csv file was copied unchanged into:
 
 The plans table contains 6 rows and 5 columns.
 
-### 7. Missing Value Handling
+### 3.5 Missing Value Handling
 
 No missing values were filled during Part A.
 
 Missing values were preserved because imputation belongs inside the Part B machine learning pipeline, after the train-test split. This prevents information from the test data from influencing the imputation process.
 
-### 8. SQLite Database
+### 3.6 SQLite Database
 
 The three cleaned tables were stored in:
 
@@ -156,7 +180,7 @@ Database tables:
 
 The database was created using Python's sqlite3 library and pandas `DataFrame.to_sql()`.
 
-### 9. SQL Query Results
+### 3.7 SQL Query Results
 
 All queries use successful recharges unless otherwise specified.
 
@@ -225,8 +249,59 @@ Total successful recharge records: 5
 
 Final running total: **INR 2,490**
 
-### 10. Conclusion
+### 3.8 Part A Conclusion
 
 Part A completed the data foundation for the Tata Play Subscriber Retention & Support Copilot.
 
 The raw data was audited, cleaned, stored in SQLite and queried using four SQL analyses. All four SQL query results matched the reference values provided in the capstone instructions.
+
+## 4. Part B — Churn Prediction
+
+**Status:** Pending implementation.
+
+This section will document the churn prediction workflow, model development, evaluation metrics, and reported results after Part B is completed.
+
+Expected output files:
+
+- `outputs/churn_model.joblib`
+- `outputs/test_scores.csv`
+
+## 5. Part C — Subscriber Segmentation and Retention Prioritization
+
+**Status:** Pending implementation.
+
+This section will document subscriber segmentation, retention prioritization, methodology, and results after Part C is completed.
+
+Expected output files:
+
+- `outputs/segments.csv`
+- `outputs/retention_priority.csv`
+
+## 6. Part D — Support Copilot
+
+**Status:** Pending implementation.
+
+This section will document ticket classification, information extraction, retrieval evaluation, retention briefs, and the support copilot workflow after Part D is completed.
+
+Expected output files:
+
+- `outputs/ticket_classification.csv`
+- `outputs/ticket_extractions.jsonl`
+- `outputs/rag_eval.csv`
+- `outputs/retention_briefs.jsonl`
+
+## 7. Limitations and Next Steps
+
+### Current Limitations
+
+- The current Part A work focuses on data preparation and SQL analysis.
+- Churn prediction, subscriber segmentation, retention prioritization, and support copilot evaluation are not yet documented as completed.
+- The project uses generated/mock data and a mock LLM client; results should not be treated as actual Tata Play customer or production system results.
+
+### Next Steps
+
+1. Complete Part B churn prediction and record the required evaluation results.
+2. Complete Part C subscriber segmentation and retention prioritization.
+3. Complete Part D support ticket classification, extraction, RAG evaluation, and retention briefs.
+4. Update the reproduction commands and README with the final scripts, metrics, and outputs.
+5. Verify all required deliverables before final GitHub submission.
