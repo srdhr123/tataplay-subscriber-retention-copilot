@@ -257,14 +257,270 @@ The raw data was audited, cleaned, stored in SQLite and queried using four SQL a
 
 ## 4. Part B — Churn Prediction
 
-**Status:** Pending implementation.
+**Status:** Completed.
 
-This section will document the churn prediction workflow, model development, evaluation metrics, and reported results after Part B is completed.
+Part B developed and evaluated machine learning models to predict subscriber churn for April 2026 using subscriber and recharge data.
 
-Expected output files:
+### 4.1 Problem Framing
+
+The objective is to identify subscribers who are likely to churn so that the retention team can take preventive action.
+
+- **Decision:** Identify subscribers at risk of churn.
+- **Actor:** Retention team.
+- **Action:** Prioritize subscribers for retention offers and follow-up.
+- **Target variable:** `churned`
+- **Target type:** Binary classification (0 = not churned, 1 = churned).
+
+The business costs used for evaluation were:
+
+| Error | Cost |
+|---|---:|
+| False Negative (missed churner) | INR 1,200 |
+| False Positive (unnecessary retention offer) | INR 300 |
+
+### 4.2 Modelling Dataset and Features
+
+The modelling dataset was created by combining cleaned subscriber data with recharge behaviour features.
+
+The observation window ended on **31 March 2026**, and the target represents churn during April 2026.
+
+Recharge features calculated from the six-month observation window:
+
+- `n_success_6m`: Number of successful recharges.
+- `n_failed_6m`: Number of failed recharges.
+- `recency_days`: Days since the last successful recharge.
+
+Subscribers without recharge records were assigned zero for the recharge counts. Recency remained missing when no successful recharge existed.
+
+The final modelling table contains:
+
+- Subscribers: 2,400
+- Numeric features: 12
+- Categorical features: 4
+- Total model features: 16
+
+The target distribution was:
+
+| Churn | Subscribers | Percentage |
+|---|---:|---:|
+| 0 — Not churned | 1,886 | 78.58% |
+| 1 — Churned | 514 | 21.42% |
+
+### 4.3 Train, Validation and Test Split
+
+The data was split using stratified sampling and `random_state=42`.
+
+| Dataset | Rows | Purpose |
+|---|---:|---|
+| Training | 1,440 | Model training and tuning |
+| Validation | 480 | Model comparison and threshold selection |
+| Test | 480 | Final evaluation |
+| **Total** | **2,400** | |
+
+Stratification maintained a similar churn percentage across all three datasets.
+
+### 4.4 Data Preprocessing
+
+A scikit-learn preprocessing pipeline was created using `ColumnTransformer`.
+
+**Numeric features:**
+- Missing values were filled using median imputation.
+- Features were standardized using `StandardScaler`.
+
+**Categorical features:**
+- Missing values were filled using the most frequent value.
+- Categories were encoded using `OneHotEncoder(handle_unknown="ignore")`.
+
+The preprocessing steps were fitted using training data only and then applied to validation and test data.
+
+After preprocessing, the dataset contained 31 transformed features.
+
+### 4.5 Baseline Model Comparison
+
+The following models were evaluated:
+
+| Model | Training Accuracy | Validation F1 |
+|---|---:|---:|
+| Majority Class Baseline | — | 0.000 |
+| Logistic Regression | — | 0.560 |
+| Decision Tree | 1.000 | 0.459 |
+| Random Forest | 1.000 | 0.514 |
+The decision tree and random forest achieved perfect training accuracy, indicating possible overfitting.
+
+### 4.6 Decision Tree Depth Experiment
+
+Decision tree performance was evaluated at maximum depths from 1 to 10.
+
+The best validation F1-score was obtained at depth 6:
+
+- Best maximum depth: 6
+- Validation F1-score: 0.545
+
+Training accuracy increased as tree depth increased, while validation performance declined after depth 6. This indicates overfitting at higher tree depths.
+
+Results were saved in `outputs/tree_depth_results.csv`.
+
+### 4.7 Hyperparameter Tuning
+
+Stratified 5-fold cross-validation was used with F1-score as the scoring metric.
+
+**Logistic Regression**
+
+- Parameter: `C`
+- Values tested: 0.01, 0.1, 1, 10, 100
+- Combinations: 5
+- Total fits: 25
+- Best C: 100
+- Best mean CV F1-score: 0.507
+- CV standard deviation: 0.035
+
+**Random Forest**
+
+Parameters tested:
+
+- `n_estimators`: 50, 100, 150
+- `max_depth`: 3, 4, 5, 6, 8
+- `max_features`: 3, 4, 5
+
+Results:
+
+- Combinations: 45
+- Total fits: 225
+- Best parameters:
+  - `n_estimators`: 100
+  - `max_depth`: 8
+  - `max_features`: 5
+- Best mean CV F1-score: 0.439
+- CV standard deviation: 0.061
+
+### 4.8 Data Leakage Experiment
+
+Two Logistic Regression experiments were conducted to understand the effect of data leakage.
+
+The following columns were excluded from the final model because they contain information that would not be available at prediction time:
+
+- `closure_request_logged`
+- `next_cycle_recharge_inr`
+
+| Experiment | Accuracy | F1-score |
+|---|---:|---:|
+| With leakage columns | 0.9833 | 0.9612 |
+| Without leakage columns | 0.8229 | 0.5143 |
+
+The experiment shows that leakage columns artificially improve model performance. They were therefore excluded from the final feature set.
+
+### 4.9 Threshold Selection and Business Cost
+
+The classification threshold was selected using validation data by comparing business costs across thresholds from 0.10 to 0.90.
+
+| Model | Selected Threshold | Validation Cost |
+|---|---:|---:|
+| Logistic Regression | 0.20 | INR 56,400 |
+| Random Forest | 0.30 | INR 53,100 |
+
+Random Forest was selected because it achieved the lower validation cost and a higher validation F1-score.
+
+The test set was not used for threshold selection.
+
+### 4.10 Final Test Evaluation
+
+The selected Random Forest pipeline was evaluated once on the held-out test dataset using a threshold of 0.30.
+
+**Confusion Matrix**
+
+| | Predicted: Not Churned | Predicted: Churned |
+|---|---:|---:|
+| Actual: Not Churned | 310 | 67 |
+| Actual: Churned | 29 | 74 |
+
+**Final test metrics**
+
+| Metric | Result |
+|---|---:|
+| True Negatives | 310 |
+| False Positives | 67 |
+| False Negatives | 29 |
+| True Positives | 74 |
+| Precision | 0.525 |
+| Recall | 0.718 |
+| F1-score | 0.607 |
+| Total Business Cost | INR 54,900 |
+
+**Business cost comparison**
+
+| Policy | Test Cost |
+|---|---:|
+| No action | INR 123,600 |
+| Offer everyone | INR 113,100 |
+| Selected Random Forest | INR 54,900 |
+
+The selected model reduced the estimated cost by INR 68,700 compared with taking no action.
+
+The model passed the required acceptance criteria:
+
+- Test cost below INR 74,160.
+- Recall at least 0.55.
+- F1-score at least 0.50.
+
+### 4.11 Feature Importance and Model Interpretation
+
+**Random Forest feature importance**
+
+The five most influential features were:
+
+| Feature | Importance |
+|---|---:|
+| `support_calls_90d` | 0.1961 |
+| `recency_days` | 0.0906 |
+| `tenure_months` | 0.0818 |
+| `n_success_6m` | 0.0786 |
+| `hd_hours_per_week` | 0.0668 |
+
+Support calls during the last 90 days were the most influential feature in the Random Forest model.
+
+**Logistic Regression coefficients**
+
+Important coefficient results included:
+
+| Feature | Coefficient | Association |
+|---|---:|---|
+| `support_calls_90d` | +1.0747 | Higher churn |
+| `tenure_months` | -0.5112 | Lower churn |
+| `auto_renew_Yes` | -1.3237 | Lower churn |
+| `auto_renew_No` | +0.2890 | Higher churn |
+
+Positive coefficients are associated with higher predicted churn, while negative coefficients are associated with lower predicted churn. These are model associations, not proof of causation.
+
+### 4.12 Saved Model and Outputs
+
+The selected Random Forest pipeline was saved using joblib.
+
+The saved model was reloaded and tested. Both probability and prediction outputs were identical after reloading.
+
+Required output files:
 
 - `outputs/churn_model.joblib`
 - `outputs/test_scores.csv`
+
+Additional analysis outputs:
+
+- `outputs/tree_depth_results.csv`
+- `outputs/logistic_tuning_results.csv`
+- `outputs/random_forest_tuning_results.csv`
+- `outputs/leakage_experiment_results.csv`
+- `outputs/threshold_cost_results.csv`
+- `outputs/random_forest_feature_importance.csv`
+- `outputs/logistic_coefficients.csv`
+
+The test score file contains 480 rows with subscriber ID, churn probability and actual churn label.
+
+### 4.13 Part B Conclusion
+
+Part B completed the churn prediction workflow, including feature engineering, preprocessing, model comparison, hyperparameter tuning, leakage testing, threshold selection and final test evaluation.
+
+The selected Random Forest model achieved a test F1-score of 0.607, recall of 0.718 and estimated business cost of INR 54,900.
+
+The results demonstrate how machine learning can help prioritize subscribers for retention activities using historical subscriber and recharge behaviour. The results are based on synthetic project data and should not be interpreted as actual Tata Play customer outcomes.
 
 ## 5. Part C — Subscriber Segmentation and Retention Prioritization
 
@@ -290,18 +546,18 @@ Expected output files:
 - `outputs/rag_eval.csv`
 - `outputs/retention_briefs.jsonl`
 
-## 7. Limitations and Next Steps
+### 7. Limitations and Next Steps
 
 ### Current Limitations
 
-- The current Part A work focuses on data preparation and SQL analysis.
-- Churn prediction, subscriber segmentation, retention prioritization, and support copilot evaluation are not yet documented as completed.
+- Part A and Part B have been completed.
+- Part C subscriber segmentation and retention prioritization are pending.
+- Part D support copilot development and evaluation are pending.
 - The project uses generated/mock data and a mock LLM client; results should not be treated as actual Tata Play customer or production system results.
 
 ### Next Steps
 
-1. Complete Part B churn prediction and record the required evaluation results.
-2. Complete Part C subscriber segmentation and retention prioritization.
-3. Complete Part D support ticket classification, extraction, RAG evaluation, and retention briefs.
-4. Update the reproduction commands and README with the final scripts, metrics, and outputs.
-5. Verify all required deliverables before final GitHub submission.
+1. Complete Part C subscriber segmentation and retention prioritization.
+2. Complete Part D support ticket classification, extraction, RAG evaluation, and retention briefs.
+3. Update reproduction commands for all parts.
+4. Verify all required deliverables before final GitHub submission.
