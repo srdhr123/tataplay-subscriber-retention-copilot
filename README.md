@@ -112,7 +112,13 @@ The raw data audit was performed using pandas.
 - Distinct raw auto_renew spellings: 6
 - Blank next_cycle_recharge_inr values: 516
 
-**Recharges.csv**
+### Recharges.csv – Missing Value Report
+
+| Column | Data Type | Missing Values | Missing % |
+|---|---|---:|---:|
+| All six columns | str | 0 | 0.00% |
+
+### Recharges.csv – Data Quality Findings
 
 - Rows: 13,055
 - Exact duplicate rows: 60
@@ -120,6 +126,7 @@ The raw data audit was performed using pandas.
 - Non-numeric amount values: 366
 - Distinct raw status spellings: 6
 - Records with unknown subscriber IDs: 10
+
 
 ### 3.2 Subscriber Data Cleaning
 
@@ -294,6 +301,25 @@ Part A completed the data foundation for the Tata Play Subscriber Retention & Su
 
 The raw data was audited, cleaned, stored in SQLite and queried using four SQL analyses. All four SQL query results matched the reference values provided in the capstone instructions.
 
+| Column | Data Type | Missing Values | Missing % |
+|---|---|---:|---:|
+| subscriber_id | str | 0 | 0.00% |
+| city | str | 0 | 0.00% |
+| plan_id | str | 0 | 0.00% |
+| tenure_months | int64 | 0 | 0.00% |
+| age | float64 | 99 | 4.10% |
+| payment_mode | str | 116 | 4.80% |
+| auto_renew | str | 0 | 0.00% |
+| add_on_count | int64 | 0 | 0.00% |
+| monthly_recharge_inr | int64 | 0 | 0.00% |
+| hours_watched_per_week | float64 | 0 | 0.00% |
+| hd_hours_per_week | float64 | 0 | 0.00% |
+| sports_hours_per_week | float64 | 0 | 0.00% |
+| channels_watched | int64 | 0 | 0.00% |
+| support_calls_90d | int64 | 0 | 0.00% |
+| closure_request_logged | str | 0 | 0.00% |
+| next_cycle_recharge_inr | float64 | 516 | 21.37% |
+| churned | int64 | 0 | 0.00% |
 ## 4. Part B — Churn Prediction
 
 **Status:** Completed.
@@ -562,7 +588,7 @@ The selected Random Forest model achieved a test F1-score of 0.607, recall of 0.
 The results demonstrate how machine learning can help prioritize subscribers for retention activities using historical subscriber and recharge behaviour. The results are based on synthetic project data and should not be interpreted as actual Tata Play customer outcomes.
 
 
-## Part C — Segments, Spend Model and Revenue at Risk
+## 5. Part C — Segments, Spend Model and Revenue at Risk
 
 ### 1. K-Means Clustering
 
@@ -817,7 +843,7 @@ Implemented a policy-based RAG system using ChromaDB, Sentence Transformers and 
 | Top-1 accuracy | 12/12 |
 | Top-3 accuracy | 12/12 |
 | Keyword baseline accuracy | 9/12 |
-| Answerable top-1 similarity range | 0.334–0.6366 |
+| Answerable top-1 similarity range | 0.334-0.6366 |
 
 Semantic search identifies the meaning and intent of a query, even when the wording differs from the policy document. Keyword matching depends on exact or similar words and may miss relevant information when synonyms or alternative phrases are used.
 
