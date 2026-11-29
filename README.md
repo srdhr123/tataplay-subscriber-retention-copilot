@@ -111,12 +111,36 @@ The raw data audit was performed using pandas.
 - Distinct raw city spellings: 22
 - Distinct raw auto_renew spellings: 6
 - Blank next_cycle_recharge_inr values: 516
+| Column | Data Type | Missing Values | Missing % |
+|---|---|---:|---:|
+| subscriber_id | str | 0 | 0.00% |
+| city | str | 0 | 0.00% |
+| plan_id | str | 0 | 0.00% |
+| tenure_months | int64 | 0 | 0.00% |
+| age | float64 | 99 | 4.10% |
+| payment_mode | str | 116 | 4.80% |
+| auto_renew | str | 0 | 0.00% |
+| add_on_count | int64 | 0 | 0.00% |
+| monthly_recharge_inr | int64 | 0 | 0.00% |
+| hours_watched_per_week | float64 | 0 | 0.00% |
+| hd_hours_per_week | float64 | 0 | 0.00% |
+| sports_hours_per_week | float64 | 0 | 0.00% |
+| channels_watched | int64 | 0 | 0.00% |
+| support_calls_90d | int64 | 0 | 0.00% |
+| closure_request_logged | str | 0 | 0.00% |
+| next_cycle_recharge_inr | float64 | 516 | 21.37% |
+| churned | int64 | 0 | 0.00% |
 
 ### Recharges.csv – Missing Value Report
 
 | Column | Data Type | Missing Values | Missing % |
 |---|---|---:|---:|
-| All six columns | str | 0 | 0.00% |
+| recharge_id | str | 0 | 0.00% |
+| subscriber_id | str | 0 | 0.00% |
+| recharge_date | str | 0 | 0.00% |
+| amount_inr | str | 0 | 0.00% |
+| status | str | 0 | 0.00% |
+| channel | str | 0 | 0.00% |
 
 ### Recharges.csv – Data Quality Findings
 
@@ -847,7 +871,7 @@ Implemented a policy-based RAG system using ChromaDB, Sentence Transformers and 
 
 Semantic search identifies the meaning and intent of a query, even when the wording differs from the policy document. Keyword matching depends on exact or similar words and may miss relevant information when synonyms or alternative phrases are used.
 
-Unanswerable question similarities were 0.0694, -0.0466, 0.2954 and 0.3037. The international roaming question had the highest unanswerable similarity, making it closest to the answerable range.
+Unanswerable question similarities were 0.0694, -0.0466, 0.2954 and 0.3037. The international roaming question had the highest similarity among the four unanswerable questions (0.3037). However, this score is still below the selected rejection threshold of 0.32, and the policy documents do not provide an answer about international roaming. Similarity indicates semantic proximity, not proof that the retrieved policy supports an answer.
 
 **Similarity threshold and answer evaluation**
 
