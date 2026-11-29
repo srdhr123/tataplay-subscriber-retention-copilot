@@ -434,7 +434,7 @@ Results:
 
 ### 4.8 Data Leakage Experiment
 
-Two Logistic Regression experiments were conducted to understand the effect of data leakage.
+Two Random Forest experiments were conducted using RandomForestClassifier(n_estimators=100, random_state=42) to understand the effect of data leakage.
 
 The following columns were excluded from the final model because they contain information that would not be available at prediction time:
 

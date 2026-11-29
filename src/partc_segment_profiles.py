@@ -58,8 +58,10 @@ def main():
             names[segment_id] = "At-Risk"
         elif segment_id == highest_recharge:
             names[segment_id] = "Premium"
+        elif row["mean_tenure"] < 30:
+            names[segment_id] = "Budget Viewers"
         else:
-            names[segment_id] = f"Segment-{segment_id}"
+            names[segment_id] = "Loyal Regulars"    
 
     profile["segment_name"] = profile["segment_id"].map(names)
 
