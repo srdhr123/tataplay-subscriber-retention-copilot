@@ -522,16 +522,135 @@ The selected Random Forest model achieved a test F1-score of 0.607, recall of 0.
 
 The results demonstrate how machine learning can help prioritize subscribers for retention activities using historical subscriber and recharge behaviour. The results are based on synthetic project data and should not be interpreted as actual Tata Play customer outcomes.
 
-## 5. Part C — Subscriber Segmentation and Retention Prioritization
 
-**Status:** Pending implementation.
+## Part C — Segments, Spend Model and Revenue at Risk
 
-This section will document subscriber segmentation, retention prioritization, methodology, and results after Part C is completed.
+### 1. K-Means Clustering
 
-Expected output files:
+Used three features: `tenure_months`, `hours_watched_per_week`, and `monthly_recharge_inr`. StandardScaler was applied before K-Means clustering.
 
-- `outputs/segments.csv`
-- `outputs/retention_priority.csv`
+| K | Inertia | Silhouette |
+|---:|---:|---:|
+| 2 | 3728.22 | 0.4199 |
+| 3 | 2812.96 | 0.3464 |
+| 4 | 2193.93 | 0.3400 |
+| 5 | 1781.09 | 0.3434 |
+| 6 | 1502.48 | 0.3440 |
+| 7 | 1292.83 | 0.3638 |
+| 8 | 1191.42 | 0.3355 |
+
+Selected **K=4** based on the elbow trend, silhouette results, and business interpretability. K=2 has the highest silhouette score but creates overly broad groups. K=8 has lower inertia because increasing the number of clusters generally reduces within-cluster squared error; inertia alone does not determine the best K.
+
+### 2. Segment Profiles and Business Actions
+
+| Segment | Subscribers | Avg Tenure (months) | Avg Weekly Hours | Avg Recharge (₹) | Churn Rate | Recommended Action |
+|---|---:|---:|---:|---:|---:|---|
+| Budget Viewers (0) | 593 | 23.58 | 7.08 | 301.33 | 22.4% | Offer affordable plan options |
+| Loyal Regulars (1) | 543 | 34.16 | 22.24 | 559.73 | 13.4% | Encourage auto-renewal and loyalty |
+| Premium (2) | 480 | 34.20 | 33.64 | 942.32 | 10.6% | Offer premium packs and upgrades |
+| At-Risk (3) | 784 | 6.32 | 14.85 | 513.51 | 32.8% | Prioritize retention calls and targeted offers |
+
+Churn was used only to describe the clusters, not as an input to K-Means. Cluster IDs are arbitrary labels.
+
+**New subscriber assignment:** For tenure=4 months, weekly viewing=15 hours, and monthly recharge=₹520, the standardized Euclidean distances were:
+
+| Cluster | Distance |
+|---:|---:|
+| 0 | 1.7083 |
+| 1 | 2.0937 |
+| 2 | 3.1170 |
+| 3 | 0.1529 |
+
+The nearest cluster is **At-Risk (Cluster 3)**. The manual distance calculation agrees with `KMeans.predict()`.
+
+### 3. Correlation and Multicollinearity
+
+Correlation analysis identified these feature pairs with absolute correlation greater than 0.9:
+
+| Feature Pair | Correlation |
+|---|---:|
+| hours_watched_per_week – hd_hours_per_week | 0.979 |
+| hours_watched_per_week – sports_hours_per_week | 0.947 |
+| hours_watched_per_week – channels_watched | 0.938 |
+| hd_hours_per_week – sports_hours_per_week | 0.927 |
+| hd_hours_per_week – channels_watched | 0.921 |
+
+The correlation between sports_hours_per_week and channels_watched was 0.891, below the 0.9 threshold.
+
+### 4. Next-Cycle Recharge Prediction
+
+Used only active subscribers (`churned=0`) and seven features:
+
+- monthly_recharge_inr
+- tenure_months
+- hours_watched_per_week
+- hd_hours_per_week
+- sports_hours_per_week
+- channels_watched
+- support_calls_90d
+
+The train/test split was 80/20 with `random_state=42`: 1,508 training rows and 378 test rows. StandardScaler was used in each model pipeline. Ridge and Lasso alpha values were selected using 5-fold GridSearchCV with R² scoring.
+
+| Model | Best Alpha | CV R² | Test R² | MAE | RMSE |
+|---|---:|---:|---:|---:|---:|
+| Linear Regression | — | — | 0.99300 | 20.16 | 24.70 |
+| Ridge | 0.01 | 0.99411 | 0.99300 | 20.16 | 24.70 |
+| Lasso | 0.1 | 0.99412 | 0.99303 | 20.11 | 24.65 |
+
+Lasso reduced the coefficients of `tenure_months`, `hours_watched_per_week`, and `channels_watched` to zero. These features overlap strongly with other viewing and engagement features. Lasso can retain some correlated features while removing redundant ones; a zero coefficient does not necessarily mean a feature has no business value.
+
+### 5. Coefficient Stability Experiment
+
+Five 80% subsamples of the training data were used to compare the standardized `hours_watched_per_week` coefficient.
+
+| Model | Population Standard Deviation |
+|---|---:|
+| Linear Regression | 1.9451 |
+| Ridge (alpha=30) | 0.8955 |
+
+Ridge reduced coefficient variation by approximately 54%. This demonstrates improved coefficient stability under multicollinearity.
+
+### 6. Revenue at Risk and Retention Priority
+
+The best Ridge model (alpha=0.01) predicted next-cycle recharge for all 480 Part B test subscribers. Revenue at risk was calculated as:
+
+`revenue_at_risk_inr = churn_probability × predicted_next_recharge_inr`
+
+The top 15 subscribers were selected by descending revenue at risk.
+
+- Total revenue at risk for the top 15: **₹8,716.53**
+- Churned subscribers among the top 15: **12 out of 15**
+- Output: `outputs/retention_priority.csv`
+
+The priority list is based on test-set subscribers whose churn outcomes are already known. It demonstrates the prioritization method and is not a forward-looking evaluation.
+
+### Part C Outputs
+
+- `outputs/kmeans_results.csv` — inertia and silhouette scores for K=2 to K=8.
+- `outputs/segments.csv` — segment assignments for all 2,400 subscribers.
+- `outputs/retention_priority.csv` — top 15 retention priorities.
+- `src/partc_kmeans.py`
+- `src/partc_segment_profiles.py`
+- `src/partc_new_subscriber.py`
+- `src/partc_correlation.py`
+- `src/partc_spend_models.py`
+- `src/partc_stability.py`
+- `src/partc_revenue_at_risk.py`
+
+### Reproduce Part C
+
+Run these commands from the project root with the virtual environment activated:
+
+```powershell
+python src/partc_kmeans.py
+python src/partc_segment_profiles.py
+python src/partc_new_subscriber.py
+python src/partc_correlation.py
+python src/partc_spend_models.py
+python src/partc_stability.py
+python src/partc_revenue_at_risk.py
+```
+
 
 ## 6. Part D — Support Copilot
 
