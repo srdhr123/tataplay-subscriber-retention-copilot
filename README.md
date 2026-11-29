@@ -20,9 +20,9 @@ The project is organized into four parts:
 
 ## 2. Reproduce
 
-The following commands reproduce the project from the repository root using Windows PowerShell.
+Run all commands from the project root using Windows PowerShell.
 
-### Step 1: Create and activate a virtual environment
+### Step 1: Create and activate the virtual environment
 
 ```powershell
 python -m venv .venv
@@ -42,7 +42,7 @@ pip install -r requirements.txt
 python generate_data.py
 ```
 
-### Step 4: Run Part A scripts
+### Step 4: Run Part A — Data Foundation
 
 ```powershell
 python src/task1_data_audit.py
@@ -53,11 +53,36 @@ python src/check_database.py
 python src/task5_run_queries.py
 ```
 
-**Reproduction of Parts B, C and D**
+### Step 5: Run Part B — Churn Prediction
 
-After completing Part A, follow the reproduction commands documented in the respective Part B and Part C sections.
+```powershell
+python src/partb_recharge_features.py
+python src/partb_prepare_data.py
+python src/partb_split_data.py
+python src/partb_preprocessing.py
+python src/partb_baseline_models.py
+python src/partb_tree_depth.py
+python src/partb_model_tuning.py
+python src/partb_leakage_experiment.py
+python src/partb_threshold_selection.py
+python src/partb_final_evaluation.py
+python src/partb_feature_importance.py
+python src/partb_logistic_coefficients.py
+```
 
-For Part D, run the following commands from the project root:
+### Step 6: Run Part C — Segmentation and Retention Prioritization
+
+```powershell
+python src/partc_kmeans.py
+python src/partc_segment_profiles.py
+python src/partc_new_subscriber.py
+python src/partc_correlation.py
+python src/partc_spend_models.py
+python src/partc_stability.py
+python src/partc_revenue_at_risk.py
+```
+
+### Step 7: Run Part D — Support Copilot
 
 ```powershell
 python -m src.test_llm_client
@@ -69,7 +94,6 @@ python -m src.copilot
 ```
 
 The project uses the supplied offline mock LLM by default. Live API mode requires an appropriately configured API key.
-
 ## 3. Part A — Data Foundation: Audit, Clean, Store, Query
 
 ### 3.1 Raw Data Audit
