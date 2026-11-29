@@ -31,6 +31,7 @@ START_DATE = "2025-10-01"
 CUTOFF_DATE = "2026-03-31"
 
 POLICY_SOURCE = "retention_offers_policy.txt"
+_COPILOT_CONTEXT = None
 
 
 def get_subscriber_sql_data(subscriber_id):
@@ -116,8 +117,8 @@ def validate_brief(response, subscriber_id, risk_band,
     return brief
 
 
-def build_brief(subscriber_id, model, feature_table,
-                priority, segments, collection):
+def _build_brief(subscriber_id, model, feature_table,
+                 priority, segments, collection):
     """Build one validated retention brief for a subscriber."""
 
     # 1. Get SQL data
@@ -298,9 +299,13 @@ def build_brief(subscriber_id, model, feature_table,
         "brief": brief.model_dump(),
     }
 
+def initialize_copilot():
+    """Load all resources once for the retention copilot."""
 
-def main():
-    """Generate retention briefs for the 15 priority subscribers."""
+    global _COPILOT_CONTEXT
+
+    if _COPILOT_CONTEXT is not None:
+        return
 
     print("Loading subscriber data...")
 
@@ -319,6 +324,33 @@ def main():
     print("Building policy vector database...")
     client, collection = build_vector_database()
 
+    _COPILOT_CONTEXT = {
+        "model": model,
+        "feature_table": feature_table,
+        "priority": priority,
+        "segments": segments,
+        "collection": collection,
+    }
+
+
+def build_brief(subscriber_id):
+    """Build one retention brief using the initialized resources."""
+
+    if _COPILOT_CONTEXT is None:
+        initialize_copilot()
+
+    return _build_brief(
+        subscriber_id,
+        **_COPILOT_CONTEXT
+    )
+
+def main():
+    """Generate retention briefs for the 15 priority subscribers."""
+
+    initialize_copilot()
+
+    priority = _COPILOT_CONTEXT["priority"]
+
     print("\nGenerating retention briefs...")
 
     Path("outputs").mkdir(exist_ok=True)
@@ -333,14 +365,7 @@ def main():
         )
 
         try:
-            result = build_brief(
-                subscriber_id,
-                model,
-                feature_table,
-                priority,
-                segments,
-                collection,
-            )
+            result = build_brief(subscriber_id)
 
         except Exception as error:
             result = {

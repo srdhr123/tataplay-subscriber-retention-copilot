@@ -53,7 +53,22 @@ python src/check_database.py
 python src/task5_run_queries.py
 ```
 
-**Note:** The reproduction commands for Parts B, C and D will be added after those parts are implemented and tested.
+**Reproduction of Parts B, C and D**
+
+After completing Part A, follow the reproduction commands documented in the respective Part B and Part C sections.
+
+For Part D, run the following commands from the project root:
+
+```powershell
+python -m src.test_llm_client
+python -m src.partd_classification
+python -m src.test_ticket_schema
+python -m src.partd_extraction
+python -m src.partd_rag
+python -m src.copilot
+```
+
+The project uses the supplied offline mock LLM by default. Live API mode requires an appropriately configured API key.
 
 ## 3. Part A — Data Foundation: Audit, Clean, Store, Query
 
@@ -853,18 +868,24 @@ The larger chunks preserved more surrounding policy information, improving answe
 
 **Limitations:** The available database does not contain a history of retention offers accepted during the previous 180 days. Therefore, eligibility under this policy condition could not be independently verified. The generated recommendations should be reviewed by the retention desk, which must approve and log offers before activation.
 
-### 7. Limitations and Next Steps
+## 7. Limitations and Next Steps
 
 ### Current Limitations
 
-- Part A and Part B have been completed.
-- Part C subscriber segmentation and retention prioritization are pending.
-- Part D support copilot development and evaluation are pending.
-- The project uses generated/mock data and a mock LLM client; results should not be treated as actual Tata Play customer or production system results.
+- The project uses synthetic subscriber, recharge and support-ticket data. Results do not represent actual Tata Play customer outcomes.
+- The LLM demonstrations use the supplied offline mock by default. Live API mode is supported but was not used during evaluation.
+- The retention database does not contain the history of offers accepted during the previous 180 days. Therefore, eligibility under this policy condition could not be independently verified.
+- The churn model and retention recommendations require further evaluation using real, production-quality data before operational deployment.
+- Generated retention offers require approval and logging by the retention desk before activation.
 
 ### Next Steps
 
-1. Complete Part C subscriber segmentation and retention prioritization.
-2. Complete Part D support ticket classification, extraction, RAG evaluation, and retention briefs.
-3. Update reproduction commands for all parts.
-4. Verify all required deliverables before final GitHub submission.
+1. Validate the churn model using real historical subscriber data.
+2. Integrate the copilot with an authorized customer support system.
+3. Add retention offer history and eligibility checks.
+4. Evaluate live LLM performance, latency, cost and reliability.
+5. Monitor model performance and retention outcomes over time.
+
+### Project Completion
+
+Parts A, B, C and D have been implemented and documented. The project includes data engineering, SQL analytics, churn prediction, subscriber segmentation, revenue-at-risk prioritization, ticket classification, structured extraction, policy RAG and a retention copilot.
