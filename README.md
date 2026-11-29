@@ -768,9 +768,9 @@ Script: `src/partd_classification.py`
 Implemented structured ticket extraction using Pydantic validation and LangChain's `PydanticOutputParser`.
 
 **Schema validation tests**
-- String urgency `"3"` was successfully converted to integer `3`.
-- Urgency value `9` raised a validation error on the `urgency` field.
-- Invalid category `refund` raised a validation error on the `category` field.
+- String urgency `"3"` was successfully converted to integer `3` without a validation error.
+- Urgency value `9` raised a `less_than_equal` validation error on the `urgency` field because it exceeds the allowed maximum.
+- Invalid category `refund` raised a `literal_error` validation error on the `category` field because it is not one of the permitted categories.
 
 **Extraction results**
 
@@ -819,11 +819,14 @@ Implemented a policy-based RAG system using ChromaDB, Sentence Transformers and 
 | Keyword baseline accuracy | 9/12 |
 | Answerable top-1 similarity range | 0.334–0.6366 |
 
+Semantic search identifies the meaning and intent of a query, even when the wording differs from the policy document. Keyword matching depends on exact or similar words and may miss relevant information when synonyms or alternative phrases are used.
+
 Unanswerable question similarities were 0.0694, -0.0466, 0.2954 and 0.3037. The international roaming question had the highest unanswerable similarity, making it closest to the answerable range.
 
 **Similarity threshold and answer evaluation**
 
 Selected a similarity threshold of 0.32, approximately the midpoint between the lowest answerable and highest unanswerable similarity scores.
+The gap between the lowest answerable similarity (0.334) and the highest unanswerable similarity (0.3037) is approximately 0.0303. This is a relatively narrow margin, so borderline queries may be affected by changes in the embedding model or policy documents.
 
 | Metric | Result |
 |---|---:|
@@ -831,7 +834,7 @@ Selected a similarity threshold of 0.32, approximately the midpoint between the 
 | Unanswerable questions correctly rejected | 4/4 |
 | Recovered rate limits | 3 |
 
-The grounded RAG system answered using retrieved policy context and returned the exact fallback response for questions below the threshold. The ungrounded model returned the same generic, unsupported response for all four unanswerable questions.
+The grounded RAG system answered using retrieved policy context and returned the exact fallback response for questions below the threshold. With the ungrounded prompt, the model returned the same confident but invented answer for every question, including questions that could not be answered from the policy documents.
 
 **Chunk-size comparison**
 
@@ -852,6 +855,13 @@ The larger chunks preserved more surrounding policy information, improving answe
 ### Task 5: Retention Copilot
 
 **Objective:** Generate policy-grounded retention recommendations for the 15 subscribers in `outputs/retention_priority.csv`.
+| Condition | Recommended action |
+|---|---|
+| High risk and 3 or more failed recharges | Auto-renew setup call and 7-day grace extension |
+| High risk, fewer than 3 failed recharges, and tenure at least 12 months | 15% loyalty discount |
+| Other High-risk subscribers | Free add-on pack for 2 months |
+| Medium or Low risk | No retention offer |
+
 
 **Implementation:**
 - Created `src/copilot.py` with `build_brief(subscriber_id)`.
